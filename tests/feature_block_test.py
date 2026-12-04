@@ -205,6 +205,23 @@ def test_a_block_holding_a_witness_commits_to_it(sequence: list[Step]) -> None:
     )
 
 
+def test_the_coinbase_witness_is_core_s_zero_nonce(sequence: list[Step]) -> None:
+    """Core's own `add_witness_commitment` puts 32 zero bytes there (#683)."""
+    blocks = {step.name: step.block for step in _block_steps(sequence)}
+    coinbase = blocks["for_invalid.ExtraWitness"].transactions[0]
+    assert coinbase.vin[0].script_witness.stack == (b"\0" * 32,)
+
+
+def test_the_templates_loop_spends_out_2(sequence: list[Step]) -> None:
+    """Core's loop spends `out[2]`, the output `b4` spends later (#683)."""
+    blocks = {step.name: step.block for step in _block_steps(sequence)}
+    out_2 = blocks["b4"].transactions[1].vin[0].prev_out.tx_id
+    out_3 = blocks["b6"].transactions[1].vin[0].prev_out.tx_id
+    assert out_2 != out_3
+    tx = blocks["for_invalid.InvalidOPIFConstruction"].transactions[1]
+    assert tx.vin[0].prev_out.tx_id == out_2
+
+
 def _assert_the_reorg(sequence: list[Step], size: int) -> None:
     """Core's re-org of `size` blocks, as the sequence's last steps.
 
